@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Masaya demo: passport counter</title>
+<style>
+:root{--teal:#0B343D;--teal-2:#0f5563;--ink:#13201f;--mute:#4d5b5e;--line:#d5dcde;--edge:#7b898d;--bg:#eef2f2;--why:#fff1d6;--why-line:#b36a00;--why-ink:#6b3f00}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;background:var(--bg);color:var(--ink);font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+h1,h2,h3,p,ul,ol,dl,dd{margin:0;padding:0}ul,ol{list-style:none}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid #1390a8;outline-offset:2px}
+.muted{color:var(--mute)}.small{font-size:12.5px}
+.top{background:var(--teal);color:#fff;display:flex;align-items:center;justify-content:space-between;padding:10px 20px}
+.top h1{font-size:15px;font-weight:650}
+.clock{font-variant-numeric:tabular-nums;font-weight:600}
+.queue{display:flex;gap:4px;background:#fff;border-bottom:1px solid var(--line);padding:0 16px;overflow-x:auto}
+.queue button{border:0;background:none;text-align:left;padding:9px 14px 8px;border-bottom:3px solid transparent;cursor:pointer;white-space:nowrap;font-weight:600}
+.queue button:hover{background:#f3f6f6}
+.queue button[aria-pressed=true]{border-color:var(--teal-2)}
+.queue small{display:block;font-weight:400;color:var(--mute);font-size:12px}
+.work{display:grid;grid-template-columns:minmax(0,1fr) 372px;min-height:0}
+.left{overflow:auto;padding:18px 20px}
+.right{background:#fff;border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+.review{flex:1;overflow:auto;padding:16px 18px;min-height:0}
+.person{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:2px 16px;margin-bottom:12px}
+.person h2{font-size:21px;letter-spacing:-.01em}
+.why{background:var(--why);border:1px solid #ecc98d;border-radius:8px;padding:12px 16px;margin-bottom:16px}
+.why p:first-child{font-size:12.5px;font-weight:600;color:var(--why-ink)}
+.why strong{display:block;font-size:20px;line-height:1.3;text-wrap:balance;margin:2px 0 4px}
+.why.none{background:#fff;border-color:var(--line)}.why.none p:first-child{color:var(--mute)}
+table{width:100%;border-collapse:separate;border-spacing:0;background:#fff;border:1px solid var(--line);border-radius:8px;overflow:hidden;table-layout:fixed}
+caption{text-align:left;padding-bottom:7px;color:var(--mute);font-size:12.5px}
+caption b{color:var(--ink);font-size:14px;margin-right:8px}
+.key{display:inline-block;width:11px;height:11px;background:var(--why);border:2px solid var(--why-line);border-radius:2px;vertical-align:-1px;margin-right:4px}
+th,td{text-align:left;vertical-align:top;padding:9px 13px;border-top:1px solid var(--line);overflow-wrap:anywhere}
+thead th{border-top:0;font-size:13px;background:#f5f8f8}thead small{display:block;font-weight:400;color:var(--mute)}
+tbody th{font-weight:400;color:var(--mute)}
+th:first-child{width:118px}
+td b{font-size:15px;font-weight:600;font-variant-numeric:tabular-nums}
+.tag{display:block;font-size:12.5px;color:var(--mute);margin-top:1px}
+.tag.d{color:var(--ink);font-weight:600}
+td.hot{background:var(--why);box-shadow:inset 0 0 0 2px var(--why-line)}
+td.hot .tag{color:var(--why-ink);font-weight:650}
+.hist{margin:10px 2px 18px}
+.item{padding-bottom:16px;margin-bottom:16px;border-bottom:1px solid var(--line)}
+.item:last-child{border:0;margin:0}
+.item h3{font-size:15px}
+.item .small{margin-top:3px}
+.ev{margin-top:9px;display:grid;gap:8px}
+.ev h4{margin:0 0 2px;font-size:12.5px;color:var(--mute);font-weight:600}
+.ev li{padding-left:16px;position:relative}
+.ev li::before{position:absolute;left:0;font-weight:700}
+.ev .for li::before{content:"+"}.ev .con li::before{content:"\2212"}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:11px}
+.btn{min-height:40px;padding:7px 10px;border:1px solid var(--edge);border-radius:6px;background:#fff;font-weight:600;cursor:pointer;transition:transform 140ms cubic-bezier(.23,1,.32,1),background-color 140ms ease-out}
+.btn:active{transform:scale(.98)}
+@media(hover:hover){.btn:not(:disabled):hover{background:#eef4f5}}
+.btn:disabled{cursor:not-allowed;color:#5a676a;background:#edf0f1;border-color:#c5cdcf;transform:none}
+.link{border:0;background:none;padding:4px;font-weight:600;color:var(--teal-2);text-decoration:underline;text-underline-offset:2px;cursor:pointer}
+.done{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:10px;background:#f1f5f5;border-radius:6px;padding:7px 11px;font-weight:600}
+fieldset{border:0;padding:0;margin:11px 0 0}legend{font-weight:600;padding:0 0 3px}
+fieldset label{display:flex;gap:9px;align-items:center;min-height:32px;cursor:pointer}
+.warn{color:#9b1c1c;font-weight:600;margin-top:6px}
+.decide{border-top:1px solid var(--line);padding:14px 18px 16px;background:#f8fafa}
+.decide h3{font-size:15px}
+.decide .btn{min-height:52px;border:2px solid var(--teal);line-height:1.25}
+.decide .btn:disabled{border-color:#c5cdcf}
+.log header{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}.log h3{font-size:14px}
+.log li{display:grid;grid-template-columns:66px minmax(0,1.3fr) minmax(0,1.5fr) 44px;gap:10px;padding:7px 2px;border-top:1px solid var(--line);font-size:13px;font-variant-numeric:tabular-nums}
+.log li>:last-child{text-align:right}
+.empty{padding:56px 20px;text-align:center}
+.note{background:#dfe6e7;padding:6px 20px;font-size:12.5px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.enter{animation:in 180ms cubic-bezier(.23,1,.32,1)}@keyframes in{from{opacity:0;transform:translateY(5px)}}
+@media(max-width:900px){
+ body{display:block;height:auto}.work{display:block}.left,.review{overflow:visible}.right{display:block;border:0;border-top:1px solid var(--line)}
+ .decide{position:sticky;bottom:0;padding:10px 16px}.left{padding:14px 16px}
+}
+@media(max-width:600px){
+ .queue{display:grid;grid-template-columns:1fr 1fr;padding:0 6px}.queue button{white-space:normal;padding:8px 10px}
+ table,caption,tbody,tr,th,td{display:block;width:100%!important}thead{display:none}
+ tbody th{background:#f5f8f8;font-weight:600;color:var(--ink);padding:6px 13px}td{padding:7px 13px}
+ caption{padding:9px 13px}
+ td::before{content:attr(data-src);display:block;font-size:12px;color:var(--mute)}
+ .log li{grid-template-columns:60px minmax(0,1fr) 40px}.log li>:nth-child(3){grid-column:2;grid-row:2}
+}
+@media(prefers-reduced-motion:reduce){.enter{animation:none}.btn{transition:none}}
+</style>
+</head>
+<body>
+<header class="top"><h1>Masaya <span style="font-weight:400;opacity:.85">· Passport counter</span></h1><span class="clock" id="clock"></span></header>
+<nav class="queue" id="queue" aria-label="Traveller queue"></nav>
+<div class="work"><main class="left" id="left"></main><section class="right" id="right" aria-label="Officer review"></section></div>
+<p class="note">Demo with invented travellers. Rules are placeholders. Matching uses simple name and date comparison, not a trained model.</p>
+<div id="live" class="sr" aria-live="polite"></div>
+<script>
+/* Invented data. "Today" in this demo is 28 Dec 2026.
+   tags: wording for a compared cell. hot: the cell that raised the indicator. */
+const DATA=[
+{id:'T1',name:'Sara Lindholm',born:'9 Aug 1985',passport:'X1048823',expires:'17 May 2031',
+ visa:{ref:'V-20417',name:'Sara Lindholm',born:'9 Aug 1985',passport:'X1048823'},watch:null,history:'2 earlier visits, no open items',items:[]},
+{id:'T2',name:'Daniel Okoro',born:'21 Jan 1979',passport:'X2290157',expires:'2 Sep 2029',
+ visa:{ref:'V-20433',name:'Daniel Okoro',born:'21 Jan 1979',passport:'X2290157'},
+ watch:{ref:'L-7731',passport:'X2290157',tags:{passport:'Same number, reported lost 3 Nov 2026'},hot:['passport']},history:'1 earlier visit',
+ items:[{key:'i',type:'ind',rule:'Document reported lost',id:'DOC-01 v1',reason:'This passport number is on the reported-lost list.',src:'Watchlist record L-7731'}]},
+{id:'T3',name:'Meheret Tesfaye',born:'14 Mar 1990',passport:'X3375540',expires:'30 Jun 2030',
+ visa:{ref:'V-20458',name:'Mihret Tesfay',born:'05/07/1982',passport:'X3375540',tags:{name:'Differs, similar spelling',born:'Differs as written, calendar not stated'},hot:['name','born']},watch:null,history:'No earlier visits',
+ items:[{key:'i',type:'ind',rule:'Visa details differ from passport',id:'VISA-02 v1',reason:'The name and birth date on the visa form differ from the passport.',src:'Visa form V-20458'},
+ {key:'m',type:'match',title:'Do the visa form and passport belong to the same person?',src:'Visa form V-20458',
+  pro:['Passport number is the same.','The names are similar spellings.','Read as an Ethiopian-calendar date, 05/07/1982 is 14 March 1990, the passport birth date.'],
+  con:['The spelling is not identical.','The form does not say which calendar was used.']}]},
+{id:'T4',name:'Dawit Bekele Haile',born:'2 Jun 1988',passport:'X4416092',expires:'11 Feb 2032',
+ visa:{ref:'V-20471',name:'Dawit Bekele Haile',born:'2 Jun 1988',passport:'X4416092'},
+ watch:{ref:'W-1186',name:'Dawit Bekele Alemu',born:'19 Oct 1971',passport:'X9027314',tags:{name:'Two of three names are the same'},hot:['name']},history:'3 earlier visits',
+ items:[{key:'i',type:'ind',rule:'Possible watchlist match',id:'WATCH-03 v1',reason:'A watchlist record shares part of this traveller’s name.',src:'Watchlist record W-1186'},
+ {key:'m',type:'match',title:'Do the watchlist record and passport belong to the same person?',src:'Watchlist record W-1186',
+  pro:['The first two names are the same.'],con:['The third name differs.','The birth date differs by more than 16 years.','The passport number differs.']}]}];
+const REASONS=['Different person','Difference explained','Record out of date','Other'];
+const $=id=>document.getElementById(id);
+let cases={},log=[],sel=null,enter=false;
+const T=()=>DATA.find(t=>t.id===sel),C=()=>cases[sel];
+const secs=c=>Math.floor((c.ms+(c.since?Date.now()-c.since:0))/1000);
+const pause=()=>{const c=sel&&C();if(c&&c.since){c.ms+=Date.now()-c.since;c.since=null}};
+const waiting=()=>T().items.filter(i=>!C().done[i.key]);
+const say=m=>{$('live').textContent=m};
+function add(what,action,reason){log.unshift({at:new Date().toLocaleTimeString('en-GB'),who:T().name,what,action,reason,s:secs(C())});say(action+' recorded')}
+const what=i=>i.type==='ind'?`${i.rule} (${i.id})`:`Possible match (${i.src})`;
+const b=(act,text,key='',o={})=>`<button type="button" class="${o.cls??'btn'}" data-act="${act}" data-key="${key}"${o.off?' disabled':''}${o.on===undefined?'':` aria-pressed="${o.on}"`}>${text}</button>`;
+function choose(id,again){pause();sel=id;if(again||!cases[id])cases[id]={ms:0,since:null,done:{},ask:{},warn:{},decision:null};
+ if(!C().decision)C().since=Date.now();enter=true;render();$('left').scrollTop=0;$('right').querySelector('.review').scrollTop=0;
+ const n=T().items.length;say(`Document read for ${T().name}. ${n?n+' to review':'No indicators raised'}.`)}
+function cell(rec,f,src){
+ if(!rec)return`<td data-src="${src}"><span class="muted">No record</span></td>`;
+ if(!rec[f])return`<td data-src="${src}"><span class="muted">Not on record</span></td>`;
+ const same=rec[f]===T()[f],tag=rec.tags?.[f]||(same?'Agrees':'Differs'),hot=rec.hot?.includes(f);
+ return`<td data-src="${src}"${hot?' class="hot"':''}><b>${rec[f]}</b><span class="tag${same?'':' d'}">${tag}${hot?'<span class="sr"> (raised the indicator)</span>':''}</span></td>`}
+function left(){
+ if(!sel)return`<div class="empty"><h2>No document scanned</h2><p class="muted">Choose a traveller above to scan their passport.</p></div>`+logHtml();
+ const t=T(),ind=t.items.find(i=>i.type==='ind');
+ const row=(l,f)=>`<tr><th scope="row">${l}</th><td data-src="Passport"><b>${t[f]}</b></td>${cell(t.visa,f,'Visa form')}${cell(t.watch,f,'Watchlist')}</tr>`;
+ return`<div class="${enter?'enter':''}"><div class="person"><h2>${t.name}</h2><span class="muted">Issuing state UTO (specimen) · Expires ${t.expires}</span></div>
+ ${ind?`<div class="why"><p>Indicator raised</p><strong>${ind.reason}</strong><p class="small">Rule: ${ind.rule}, ${ind.id} · Source: ${ind.src}</p></div>`
+ :`<div class="why none"><p>Checks complete</p><strong>No indicators raised</strong><p class="small">The visa form agrees with the passport, and there is no watchlist record.</p></div>`}
+ <table><caption><b>Records compared with the passport</b>${ind?'<span class="key" aria-hidden="true"></span>raised the indicator':''}</caption>
+ <thead><tr><th scope="col"><span class="sr">Field</span></th><th scope="col">Passport<small>Scanned now</small></th><th scope="col">Visa form<small>${t.visa.ref}</small></th><th scope="col">Watchlist<small>${t.watch?t.watch.ref:'No record'}</small></th></tr></thead>
+ <tbody>${row('Name','name')}${row('Birth date','born')}${row('Passport no.','passport')}</tbody></table>
+ <p class="hist muted">Border history: ${t.history}</p></div>${logHtml()}`}
+const logHtml=()=>`<section class="log" aria-label="Decision log"><header><h3>Decision log</h3>${b('reset','Reset demo','',{cls:'link'})}</header>${log.length?`<ol>${log.map(e=>`<li><span class="muted">${e.at}</span><span><b>${e.action}</b>${e.reason?'<br>'+e.reason:''}</span><span>${e.who}<br><span class="muted">${e.what}</span></span><span>${e.s} s</span></li>`).join('')}</ol>`:'<p class="muted">Every officer action will be recorded here.</p>'}</section>`;
+function controls(i){const c=C(),k=i.key,d=c.done[k];
+ if(d)return`<div class="done"><span>${d.action}${d.reason?': '+d.reason.toLowerCase():''}</span>${c.decision?'':b('change','Change',k,{cls:'link'})}</div>`;
+ if(c.ask[k])return`<fieldset><legend>Why dismiss it?</legend>${REASONS.map(r=>`<label><input type="radio" name="r" data-k="${k}" value="${r}"${c.ask[k]===r?' checked':''}>${r}</label>`).join('')}${c.warn[k]?'<p class="warn" role="alert">Choose a reason first.</p>':''}<div class="pair">${b('dismiss','Record dismissal',k)}${b('cancel','Cancel',k)}</div></fieldset>`;
+ return i.type==='ind'?`<div class="pair">${b('relevant','Relevant',k)}${b('ask','Dismiss',k)}</div>`:`<div class="pair">${b('same','Same person',k)}${b('notsame','Not the same person',k)}</div>`}
+function right(){
+ if(!sel)return'<div class="review"><p class="muted">Items to review will appear here.</p></div>';
+ const t=T(),c=C(),w=waiting();
+ const order=[...t.items].sort((a,z)=>(a.type==='ind')-(z.type==='ind'));
+ const items=order.map(i=>i.type==='match'
+ ?`<div class="item"><h3>${i.title}</h3><div class="ev"><div class="for"><h4>Evidence for</h4><ul>${i.pro.map(x=>`<li>${x}</li>`).join('')}</ul></div><div class="con"><h4>Evidence against</h4><ul>${i.con.map(x=>`<li>${x}</li>`).join('')}</ul></div></div>${controls(i)}</div>`
+ :`<div class="item"><h3>Is this indicator relevant?</h3><p class="small muted">${i.rule}, ${i.id}</p>${controls(i)}</div>`).join('');
+ return`<div class="review">${items||'<h3>Nothing to review</h3><p class="muted">You can record your decision now.</p>'}</div>
+ <div class="decide">${c.decision?`<h3>${c.decision}</h3><p class="muted">Officer decision recorded after ${secs(c)} second${secs(c)===1?'':'s'}.</p><div class="pair">${b('again','Scan again')}</div>`
+ :`<h3>Officer decision</h3><p class="muted">${w.length?`${w.length} still to review above`:'Ready for your decision'}</p><div class="pair">${b('decide','Clear to proceed','Clear to proceed',{off:w.length})}${b('decide','Refer for a closer look','Refer for a closer look',{off:w.length})}</div>`}</div>`}
+function tick(){$('clock').textContent=sel?`${secs(C())} s ${C().decision?'(stopped)':'since scan'}`:'Not started'}
+function render(){
+ const a=document.activeElement?.dataset,fa=a?.act,fk=a?.key,rs=$('right').querySelector('.review')?.scrollTop||0;
+ $('queue').innerHTML=DATA.map(t=>{const c=cases[t.id];return b('choose',`${t.name}<small>${c?.decision||(c?'In progress':'Waiting')}</small>`,t.id,{cls:'',on:t.id===sel})}).join('');
+ $('left').innerHTML=left();$('right').innerHTML=right();$('right').querySelector('.review').scrollTop=rs;enter=false;tick();
+ if(fa){const e=document.querySelector(`[data-act="${fa}"][data-key="${fk}"]:not(:disabled)`)||$('right').querySelector('input,button:not(:disabled)');e?.focus({preventScroll:true})}}
+document.addEventListener('click',e=>{const x=e.target.closest('[data-act]');if(!x)return;const{act,key}=x.dataset;
+ if(act==='choose'){if(key!==sel)choose(key);return}
+ if(act==='reset'){cases={};log=[];sel=null;render();say('Demo reset');return}
+ if(act==='again'){choose(sel,true);return}
+ const c=C(),i=T().items.find(z=>z.key===key),rec=(action,reason)=>{c.done[key]={action,reason};delete c.ask[key];delete c.warn[key];add(what(i),action,reason)};
+ if(act==='relevant')rec('Relevant');if(act==='same')rec('Same person');if(act==='notsame')rec('Not the same person');
+ if(act==='ask')c.ask[key]=true;if(act==='cancel'){delete c.ask[key];delete c.warn[key]}
+ if(act==='dismiss'){typeof c.ask[key]==='string'?rec('Dismissed',c.ask[key]):c.warn[key]=true}
+ if(act==='change'){const was=c.done[key].action;delete c.done[key];add(what(i),'Reopened','Was: '+was)}
+ if(act==='decide'&&!waiting().length){pause();c.decision=key;add('Officer decision',key)}
+ render()});
+document.addEventListener('change',e=>{if(e.target.type==='radio'){const k=e.target.dataset.k;C().ask[k]=e.target.value;delete C().warn[k]}});
+setInterval(tick,250);render();
+</script>
+</body>
+</html>
