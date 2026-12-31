@@ -128,7 +128,7 @@ tbody td:nth-child(2),thead th:nth-child(2){background:#f0f6f7}
 <header class="top"><h1>Masaya <span style="font-weight:400;opacity:.85">· Passport counter</span></h1><span class="clock" id="clock"></span></header>
 <nav class="queue" id="queue" aria-label="Traveller queue"></nav>
 <div class="work"><main class="left" id="left"></main><section class="right" id="right" aria-label="Officer review"></section></div>
-<p class="note">Demo with invented travellers. Rules are placeholders. Matching uses simple name and date comparison, not a trained model.</p>
+<p class="note">Demo with invented travellers. Rules are placeholders, and suggested matches were prepared in advance, not produced by a trained model.</p>
 <div id="live" class="sr" aria-live="polite"></div>
 <script>
 /* Invented data. "Today" in this demo is 28 Dec 2026.
@@ -140,12 +140,13 @@ const DATA=[
  visa:{ref:'V-20433',name:'Daniel Okoro',born:'21 Jan 1979',passport:'X2290157'},
  watch:{ref:'L-7731',passport:'X2290157',tags:{passport:'Same number, reported lost 3 Nov 2026'},hot:['passport']},history:'1 earlier visit',
  items:[{key:'i',type:'ind',rule:'Document reported lost',id:'DOC-01 v1',reason:'This passport number is on the reported-lost list.',src:'Watchlist record L-7731'}]},
-{id:'T3',name:'Meheret Tesfaye',born:'14 Mar 1990',passport:'X3375540',expires:'30 Jun 2030',
- visa:{ref:'V-20458',name:'Mihret Tesfay',born:'05/07/1982',passport:'X3375540',tags:{name:'Differs, similar spelling',born:'Differs as written, calendar not stated'},hot:['name','born']},watch:null,history:'No earlier visits',
- items:[{key:'i',type:'ind',rule:'Visa details differ from passport',id:'VISA-02 v1',reason:'The name and birth date on the visa form differ from the passport.',src:'Visa form V-20458'},
- {key:'m',type:'match',title:'Do the visa form and passport belong to the same person?',src:'Visa form V-20458',
-  pro:['Passport number is the same.','The names are similar spellings.','Read as an Ethiopian-calendar date, 05/07/1982 is 14 March 1990, the passport birth date.'],
-  con:['The spelling is not identical.','The form does not say which calendar was used.']}]},
+{id:'T3',name:'Elena Marsh',born:'14 Mar 1988',passport:'X6630347',expires:'1 Feb 2030',prev:true,
+ visa:{ref:'V-20458',name:'Elena Marsh',born:'14 Mar 1988',passport:'X6630347',prev:'X5170124',show:{prev:'X51701<span class="df">24</span>'},tags:{prev:'Last two digits swapped'},hot:['prev']},
+ watch:{ref:'W-1302',name:'Nadia Corin',born:'14 Mar 1988',prev:'X5170142',show:{prev:'X51701<span class="df">42</span>'},tags:{prev:'On an active court warrant'},note:{passport:'See previous passport'},hot:['prev']},history:'No earlier visits on this passport',
+ items:[{key:'i',type:'ind',rule:'Previous passport close to a warrant record',id:'PASS-04 v1',reason:'The previous passport on the visa form closely matches one on an active warrant under another name.',src:'Visa form V-20458, watchlist record W-1302'},
+ {key:'m',type:'match',title:'Is this the person in the warrant?',src:'Watchlist record W-1302',
+  pro:['The previous passport numbers differ only by two swapped digits.','The birth date is the same.'],
+  con:['The name is different, though a lawful name change is possible.','The number on the visa form may have been typed wrongly.'],note:'The warrant is an accusation, not a conviction.'}]},
 {id:'T4',name:'Dawit Bekele Haile',born:'2 Jun 1988',passport:'X4416092',expires:'11 Feb 2032',
  visa:{ref:'V-20471',name:'Dawit Bekele Haile',born:'2 Jun 1988',passport:'X4416092'},
  watch:{ref:'W-1186',name:'Dawit Bekele Alemu',born:'19 Oct 1971',passport:'X9027314',tags:{name:'Two of three names are the same'},hot:['name']},history:'3 earlier visits',
@@ -168,8 +169,9 @@ function choose(id,again){pause();sel=id;if(again||!cases[id])cases[id]={ms:0,si
  const n=T().items.length;say(`Document read for ${T().name}. ${n?n+' to review':'No indicators raised'}.`)}
 function cell(rec,f,src){
  if(!rec)return`<td data-src="${src}"><span class="muted">No record</span></td>`;
+ if(rec.note?.[f])return`<td data-src="${src}"><span class="muted">${rec.note[f]}</span></td>`;
  if(!rec[f])return`<td data-src="${src}"><span class="muted">Not on record</span></td>`;
- const base=T()[f].split(' '),show=f==='name'?rec[f].split(' ').map((w,n)=>w===base[n]?w:`<span class="df">${w}</span>`).join(' '):rec[f];
+ const base=(T().name).split(' '),show=rec.show?.[f]?rec.show[f]:f==='name'?rec[f].split(' ').map((w,n)=>w===base[n]?w:`<span class="df">${w}</span>`).join(' '):rec[f];
  const same=rec[f]===T()[f],tag=rec.tags?.[f]||(same?'Agrees':'Differs'),hot=rec.hot?.includes(f);
  return`<td data-src="${src}"${hot?' class="hot"':''}><b>${show}</b><span class="tag${same?'':' d'}">${tag}${hot?'<span class="sr"> (raised the indicator)</span>':''}</span></td>`}
 function left(){
@@ -181,7 +183,7 @@ function left(){
  :`<div class="why none"><p>Checks complete</p><strong>No indicators raised</strong><p class="small">The visa form agrees with the passport, and there is no watchlist record.</p></div>`}
  <table><caption><b>Records compared with the passport</b>${ind?'<span class="key" aria-hidden="true"></span>raised the indicator':''}</caption>
  <thead><tr><th scope="col"><span class="sr">Field</span></th><th scope="col">Passport<small>Scanned now</small></th><th scope="col">Visa form<small>${t.visa.ref}</small></th><th scope="col">Watchlist<small>${t.watch?t.watch.ref:'No record'}</small></th></tr></thead>
- <tbody>${row('Name','name')}${row('Birth date','born')}${row('Passport no.','passport')}</tbody></table>
+ <tbody>${row('Name','name')}${row('Birth date','born')}${row('Passport no.','passport')}${t.prev?`<tr><th scope="row">Previous passport</th><td data-src="Passport"><span class="muted">Not shown in passport</span></td>${cell(t.visa,'prev','Visa form')}${cell(t.watch,'prev','Watchlist')}</tr>`:''}</tbody></table>
  <p class="hist muted">Border history: ${t.history}</p></div>${logHtml()}`}
 const logHtml=()=>`<section class="log" aria-label="Decision log"><header><h3>Decision log</h3>${b('reset','Reset demo','',{cls:'link'})}</header>${log.length?`<ol>${log.map(e=>`<li><span class="muted">${e.at}</span><span><b>${e.action}</b>${e.reason?'<br>'+e.reason:''}</span><span>${e.who}<br><span class="muted">${e.what}</span></span><span>${e.s} s</span></li>`).join('')}</ol>`:'<p class="muted">Every officer action will be recorded here.</p>'}</section>`;
 function controls(i){const c=C(),k=i.key,d=c.done[k];
@@ -194,7 +196,7 @@ function right(){
  const order=[...t.items].sort((a,z)=>(a.type==='ind')-(z.type==='ind'));
  const num=(i,n)=>`<span class="num${c.done[i.key]?' ok':''}" aria-hidden="true">${c.done[i.key]?'✓':n+1}</span>`;
  const items=order.map((i,n)=>i.type==='match'
- ?`<div class="item">${num(i,n)}<div><h3>${i.title}</h3><div class="ev"><div class="for"><h4>Evidence for</h4><ul>${i.pro.map(x=>`<li>${x}</li>`).join('')}</ul></div><div class="con"><h4>Evidence against</h4><ul>${i.con.map(x=>`<li>${x}</li>`).join('')}</ul></div></div>${controls(i)}</div></div>`
+ ?`<div class="item">${num(i,n)}<div><h3>${i.title}</h3><div class="ev"><div class="for"><h4>Evidence for</h4><ul>${i.pro.map(x=>`<li>${x}</li>`).join('')}</ul></div><div class="con"><h4>Evidence against</h4><ul>${i.con.map(x=>`<li>${x}</li>`).join('')}</ul></div></div>${i.note?`<p class="small muted" style="margin-top:9px">${i.note}</p>`:''}${controls(i)}</div></div>`
  :`<div class="item">${num(i,n)}<div><h3>Is this indicator relevant?</h3><p class="small muted">${i.rule}, ${i.id}</p>${controls(i)}</div></div>`).join('');
  return`<div class="review">${items||'<h3>Nothing to review</h3><p class="muted">You can record your decision now.</p>'}</div>
  <div class="decide">${c.decision?`<h3>${c.decision}</h3><p class="muted">Officer decision recorded after ${secs(c)} second${secs(c)===1?'':'s'}.</p><div class="pair">${next?b('choose','Next traveller',next.id):''}${b('again','Scan again','',{cls:'btn alt'})}</div>`
