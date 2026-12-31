@@ -75,6 +75,40 @@ fieldset label{display:flex;gap:9px;align-items:center;min-height:32px;cursor:po
 .note{background:#dfe6e7;padding:6px 20px;font-size:12.5px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .enter{animation:in 180ms cubic-bezier(.23,1,.32,1)}@keyframes in{from{opacity:0;transform:translateY(5px)}}
+/* polish */
+.top{padding:12px 20px}.top h1{font-size:16px}
+.clock{background:rgba(255,255,255,.12);border-radius:6px;padding:4px 11px;min-width:112px;text-align:center}
+.queue button{padding:10px 16px 8px;transition:background-color 140ms ease-out}
+.queue small::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;border:2px solid var(--edge);margin-right:6px;vertical-align:0}
+.queue .active small::before{background:var(--teal-2);border-color:var(--teal-2)}
+.queue .complete small::before{border-radius:1px;width:9px;height:5px;border-width:0 0 2px 2px;border-color:var(--teal-2);transform:rotate(-45deg);vertical-align:3px}
+.work{grid-template-columns:minmax(0,1fr) 404px}
+.left{padding:20px 24px}.review{padding:20px 22px}.decide{padding:16px 22px 18px}
+.person h2{font-size:24px}
+.why{padding:14px 18px;margin-bottom:20px}.why strong{font-size:22px;margin:3px 0 6px}
+table{border-radius:10px}th,td{padding:10px 14px}
+tbody td:nth-child(2),thead th:nth-child(2){background:#f0f6f7}
+.df{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:3px;text-decoration-color:var(--why-line)}
+.tag{margin-top:2px}
+.item{display:grid;grid-template-columns:26px minmax(0,1fr);gap:0 11px;padding-bottom:20px;margin-bottom:20px}
+.num{width:26px;height:26px;border-radius:50%;border:1.5px solid var(--teal-2);color:var(--teal-2);display:grid;place-items:center;font-weight:700;font-size:13px}
+.num.ok{background:var(--teal-2);color:#fff}
+.item h3{font-size:16px;line-height:1.35;text-wrap:balance}
+.ev{gap:11px}.ev li{padding-left:20px;margin-top:2px}
+.ev .for li::before{color:#11663f}.ev .con li::before{color:#9b1c1c}
+.btn{min-height:44px;border-radius:8px;padding:7px 5px}
+.item:last-child{padding-bottom:0;margin-bottom:0}
+.decide h3{font-size:16px}.decide .btn{min-height:54px}
+.decide .btn:not(:disabled){background:var(--teal);color:#fff}
+.decide .btn.alt{background:#fff;color:var(--teal)}
+@media(hover:hover){.decide .btn:not(:disabled):hover{background:var(--teal-2)}.decide .btn.alt:hover{background:#eef4f5}}
+.done{min-height:44px;border-radius:8px;background:#e9f1f2}
+.log h3{font-size:15px}.log li{padding:9px 2px}
+.intro{max-width:620px;padding:26px 0 34px}.intro h2{font-size:30px;line-height:1.18;letter-spacing:-.02em;text-wrap:balance;margin-bottom:12px}
+.intro p{font-size:16px;line-height:1.55;max-width:58ch;margin-bottom:12px}
+.intro .btn{padding:0 22px;margin-top:8px;background:var(--teal);border-color:var(--teal);color:#fff}
+@media(hover:hover){.intro .btn:not(:disabled):hover{background:var(--teal-2)}}
+.how{display:grid;gap:18px;margin-top:14px}.how li{display:grid;grid-template-columns:26px 1fr;gap:11px}.how b{display:block}
 @media(max-width:900px){
  body{display:block;height:auto}.work{display:block}.left,.review{overflow:visible}.right{display:block;border:0;border-top:1px solid var(--line)}
  .decide{position:sticky;bottom:0;padding:10px 16px}.left{padding:14px 16px}
@@ -135,10 +169,11 @@ function choose(id,again){pause();sel=id;if(again||!cases[id])cases[id]={ms:0,si
 function cell(rec,f,src){
  if(!rec)return`<td data-src="${src}"><span class="muted">No record</span></td>`;
  if(!rec[f])return`<td data-src="${src}"><span class="muted">Not on record</span></td>`;
+ const base=T()[f].split(' '),show=f==='name'?rec[f].split(' ').map((w,n)=>w===base[n]?w:`<span class="df">${w}</span>`).join(' '):rec[f];
  const same=rec[f]===T()[f],tag=rec.tags?.[f]||(same?'Agrees':'Differs'),hot=rec.hot?.includes(f);
- return`<td data-src="${src}"${hot?' class="hot"':''}><b>${rec[f]}</b><span class="tag${same?'':' d'}">${tag}${hot?'<span class="sr"> (raised the indicator)</span>':''}</span></td>`}
+ return`<td data-src="${src}"${hot?' class="hot"':''}><b>${show}</b><span class="tag${same?'':' d'}">${tag}${hot?'<span class="sr"> (raised the indicator)</span>':''}</span></td>`}
 function left(){
- if(!sel)return`<div class="empty"><h2>No document scanned</h2><p class="muted">Choose a traveller above to scan their passport.</p></div>`+logHtml();
+ if(!sel)return`<div class="intro"><h2>Show the officer why a traveller needs a closer look</h2><p>Masaya compares a passport with other records and gives one plain reason for each indicator. It never scores a traveller or suggests a decision.</p><p>Try it as the officer. There are four invented travellers, and each one is a different situation.</p>${b('choose','Scan the first passport','T1')}</div>`+logHtml();
  const t=T(),ind=t.items.find(i=>i.type==='ind');
  const row=(l,f)=>`<tr><th scope="row">${l}</th><td data-src="Passport"><b>${t[f]}</b></td>${cell(t.visa,f,'Visa form')}${cell(t.watch,f,'Watchlist')}</tr>`;
  return`<div class="${enter?'enter':''}"><div class="person"><h2>${t.name}</h2><span class="muted">Issuing state UTO (specimen) · Expires ${t.expires}</span></div>
@@ -154,19 +189,20 @@ function controls(i){const c=C(),k=i.key,d=c.done[k];
  if(c.ask[k])return`<fieldset><legend>Why dismiss it?</legend>${REASONS.map(r=>`<label><input type="radio" name="r" data-k="${k}" value="${r}"${c.ask[k]===r?' checked':''}>${r}</label>`).join('')}${c.warn[k]?'<p class="warn" role="alert">Choose a reason first.</p>':''}<div class="pair">${b('dismiss','Record dismissal',k)}${b('cancel','Cancel',k)}</div></fieldset>`;
  return i.type==='ind'?`<div class="pair">${b('relevant','Relevant',k)}${b('ask','Dismiss',k)}</div>`:`<div class="pair">${b('same','Same person',k)}${b('notsame','Not the same person',k)}</div>`}
 function right(){
- if(!sel)return'<div class="review"><p class="muted">Items to review will appear here.</p></div>';
- const t=T(),c=C(),w=waiting();
+ if(!sel)return`<div class="review"><h3 style="font-size:16px">How it works</h3><ol class="how">${[['Read the reason','The highlighted fields show what raised the indicator.'],['Review it','Check the evidence, then accept or dismiss it.'],['Decide','You choose what happens next. Every action is logged.']].map((x,n)=>`<li><span class="num" aria-hidden="true">${n+1}</span><span><b>${x[0]}</b><span class="muted">${x[1]}</span></span></li>`).join('')}</ol></div>`;
+ const t=T(),c=C(),w=waiting(),next=DATA.find(x=>!cases[x.id]?.decision);
  const order=[...t.items].sort((a,z)=>(a.type==='ind')-(z.type==='ind'));
- const items=order.map(i=>i.type==='match'
- ?`<div class="item"><h3>${i.title}</h3><div class="ev"><div class="for"><h4>Evidence for</h4><ul>${i.pro.map(x=>`<li>${x}</li>`).join('')}</ul></div><div class="con"><h4>Evidence against</h4><ul>${i.con.map(x=>`<li>${x}</li>`).join('')}</ul></div></div>${controls(i)}</div>`
- :`<div class="item"><h3>Is this indicator relevant?</h3><p class="small muted">${i.rule}, ${i.id}</p>${controls(i)}</div>`).join('');
+ const num=(i,n)=>`<span class="num${c.done[i.key]?' ok':''}" aria-hidden="true">${c.done[i.key]?'✓':n+1}</span>`;
+ const items=order.map((i,n)=>i.type==='match'
+ ?`<div class="item">${num(i,n)}<div><h3>${i.title}</h3><div class="ev"><div class="for"><h4>Evidence for</h4><ul>${i.pro.map(x=>`<li>${x}</li>`).join('')}</ul></div><div class="con"><h4>Evidence against</h4><ul>${i.con.map(x=>`<li>${x}</li>`).join('')}</ul></div></div>${controls(i)}</div></div>`
+ :`<div class="item">${num(i,n)}<div><h3>Is this indicator relevant?</h3><p class="small muted">${i.rule}, ${i.id}</p>${controls(i)}</div></div>`).join('');
  return`<div class="review">${items||'<h3>Nothing to review</h3><p class="muted">You can record your decision now.</p>'}</div>
- <div class="decide">${c.decision?`<h3>${c.decision}</h3><p class="muted">Officer decision recorded after ${secs(c)} second${secs(c)===1?'':'s'}.</p><div class="pair">${b('again','Scan again')}</div>`
+ <div class="decide">${c.decision?`<h3>${c.decision}</h3><p class="muted">Officer decision recorded after ${secs(c)} second${secs(c)===1?'':'s'}.</p><div class="pair">${next?b('choose','Next traveller',next.id):''}${b('again','Scan again','',{cls:'btn alt'})}</div>`
  :`<h3>Officer decision</h3><p class="muted">${w.length?`${w.length} still to review above`:'Ready for your decision'}</p><div class="pair">${b('decide','Clear to proceed','Clear to proceed',{off:w.length})}${b('decide','Refer for a closer look','Refer for a closer look',{off:w.length})}</div>`}</div>`}
 function tick(){$('clock').textContent=sel?`${secs(C())} s ${C().decision?'(stopped)':'since scan'}`:'Not started'}
 function render(){
  const a=document.activeElement?.dataset,fa=a?.act,fk=a?.key,rs=$('right').querySelector('.review')?.scrollTop||0;
- $('queue').innerHTML=DATA.map(t=>{const c=cases[t.id];return b('choose',`${t.name}<small>${c?.decision||(c?'In progress':'Waiting')}</small>`,t.id,{cls:'',on:t.id===sel})}).join('');
+ $('queue').innerHTML=DATA.map(t=>{const c=cases[t.id];return b('choose',`${t.name}<small>${c?.decision||(c?'In progress':'Waiting')}</small>`,t.id,{cls:c?.decision?'complete':c?'active':'',on:t.id===sel})}).join('');
  $('left').innerHTML=left();$('right').innerHTML=right();$('right').querySelector('.review').scrollTop=rs;enter=false;tick();
  if(fa){const e=document.querySelector(`[data-act="${fa}"][data-key="${fk}"]:not(:disabled)`)||$('right').querySelector('input,button:not(:disabled)');e?.focus({preventScroll:true})}}
 document.addEventListener('click',e=>{const x=e.target.closest('[data-act]');if(!x)return;const{act,key}=x.dataset;
